@@ -14,6 +14,14 @@ type Router struct {
 	logger *slog.Logger
 }
 
+type CreatedResponse struct {
+	ID int64 `json:"id"`
+}
+
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
 type AuthService interface {
 	Register(ctx context.Context, client *grpc.Client, email string, username string, password string) (int64, error)
 	Login(ctx context.Context, client *grpc.Client, email string, password string, appId int64) (string, error)
