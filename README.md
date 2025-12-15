@@ -11,3 +11,5 @@ in go_blog_restapi folder:
 1. docker-compose up -d
 2. go mod download
 3. task blogServiceUp
+
+api address - localhost:8008

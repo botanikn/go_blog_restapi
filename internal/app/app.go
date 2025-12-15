@@ -43,7 +43,14 @@ func NewApp(
 }
 
 func (a *App) Run() {
-	db, err := database.NewDB(a.cfg.DbConfig.Host, a.cfg.DbConfig.Port, a.cfg.DbConfig.User, a.cfg.DbConfig.Password, a.cfg.DbConfig.Dbname, a.cfg.DbConfig.Driver)
+	db, err := database.NewDB(
+		a.cfg.DbConfig.Host,
+		a.cfg.DbConfig.Port,
+		a.cfg.DbConfig.User,
+		a.cfg.DbConfig.Password,
+		a.cfg.DbConfig.Dbname,
+		a.cfg.DbConfig.Driver,
+	)
 	if err != nil {
 		log.Fatal("failed to connect to DB", err)
 	}
@@ -57,10 +64,13 @@ func (a *App) Run() {
 	a.router.HandleFunc("/register", router.RegisterHandler(a.client)).Methods("POST")
 	a.router.HandleFunc("/login", router.LoginHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("POST")
 	a.router.HandleFunc("/post", router.CreatePostHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("POST")
+	a.router.HandleFunc("/post", router.GetAllPostsHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("GET")
+	a.router.HandleFunc("/post/{id}", router.GetPostByIDHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("GET")
 
 	addr := fmt.Sprintf("%s:%d", a.cfg.HTTPServer.Host, a.cfg.HTTPServer.Port)
 	a.logger.Info("Starting server", slog.String("addr", addr))
 	if err := http.ListenAndServe(addr, a.router); err != nil {
 		a.logger.Error("Server failed", slog.Any("error", err))
+		return
 	}
 }

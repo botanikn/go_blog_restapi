@@ -21,8 +21,8 @@ type AuthService interface {
 
 type PostService interface {
 	Post(ctx context.Context, client *grpc.Client, title string, content string, appId int64, token string) (int64, error)
-	GetAll(ctx context.Context, client *grpc.Client) ([]models.Post, error)
-	GetByID(ctx context.Context, client *grpc.Client, postID int64) (models.Post, error)
+	GetAll(ctx context.Context, client *grpc.Client, appId int64, token string) ([]models.Post, error)
+	GetByID(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) (models.Post, error)
 }
 
 func New(
