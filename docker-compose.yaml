@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  blog_postgres:
+    image: postgres:16
+    container_name: blog_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: blog_user
+      POSTGRES_PASSWORD: blog_password
+      POSTGRES_DB: blog_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_blog:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blog_user -d blog_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  sso_postgres:
+    image: postgres:16
+    container_name: sso-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sso_user
+      POSTGRES_PASSWORD: sso_password
+      POSTGRES_DB: sso_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sso_user -d sso_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  sso_service:
+    image: admin2002/go_sso_service-sso_service:latest
+    container_name: sso-service
+    restart: unless-stopped
+    ports:
+      - "50051:50051"
+    depends_on:
+      sso_postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+    driver: local
+  pgdata_blog:
+    driver: local

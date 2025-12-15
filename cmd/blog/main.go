@@ -2,39 +2,43 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"log/slog"
-	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/gorilla/mux"
 
+	"github.com/botanikn/go_blog_restapi/internal/app"
 	"github.com/botanikn/go_blog_restapi/internal/clients/sso/grpc"
 	"github.com/botanikn/go_blog_restapi/internal/config"
-	"github.com/botanikn/go_blog_restapi/internal/handlers"
 )
 
 func main() {
 	cfg := config.NewConfig()
-	fmt.Printf("Running in %s environment\n", cfg.Env)
 	logger := setupLogger(cfg.Env)
+	ctx := context.Background()
 
 	logger.Info("Application started at port", slog.Int("port", cfg.HTTPServer.Port))
-
-	ctx := context.Background()
 
 	client, err := grpc.New(ctx, logger, cfg.SSO.Addr, cfg.SSO.Timeout, cfg.SSO.Retries)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	r := mux.NewRouter()
+	application := app.NewApp(r, client, ctx, logger, cfg)
+	go application.Run()
 
-	r.HandleFunc("/register", handlers.RegisterHandler(client)).Methods("POST")
-	r.HandleFunc("/login", handlers.LoginHandler(client, cfg.HTTPServer.AppID)).Methods("POST")
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
 
-	addr := fmt.Sprintf("%s:%d", cfg.HTTPServer.Host, cfg.HTTPServer.Port)
-	http.ListenAndServe(addr, r)
+	syscallSignal := <-stop
+	logger.Info("Application stopping by", slog.String("signal", syscallSignal.String()))
+
+	// TODO: Add graceful shutdown logic
+	logger.Info("Application stopped")
 }
 
 func setupLogger(env string) *slog.Logger {

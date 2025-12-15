@@ -12,10 +12,16 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 )
 
 type Client struct {
 	api ssov1.AuthClient
+}
+
+type PermissionResponse struct {
+	Permission string
+	UserId     int64
 }
 
 func New(
@@ -85,6 +91,26 @@ func (c *Client) Login(ctx context.Context, email string, password string, appId
 	}
 
 	return resp.Token, nil
+}
+
+func (c *Client) CheckPermissions(ctx context.Context, appId int64, token string) (PermissionResponse, error) {
+	const op = "grpc.CheckPermissions"
+
+	md := metadata.Pairs("authorization", "Bearer "+token)
+	ctx = metadata.NewOutgoingContext(ctx, md)
+
+	resp, err := c.api.CheckPermissions(ctx, &ssov1.PermissionsRequest{
+		AppId: appId,
+	})
+
+	if err != nil {
+		return PermissionResponse{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return PermissionResponse{
+		Permission: resp.Permission,
+		UserId:     resp.UserId,
+	}, nil
 }
 
 func InterceptorLogger(l *slog.Logger) grpclog.Logger {

@@ -1,0 +1,20 @@
+# https://taskfile.dev
+
+version: '3'
+
+tasks:
+  migrationsUp:
+    cmds:
+      - go run ./cmd/migrator
+    silent: true
+    deps:
+      - task: dockerUp
+  dockerUp:
+    cmds:
+      - docker-compose up -d
+    silent: true
+  blogServiceUp:
+    cmds:
+      - go run ./cmd/blog
+    deps:
+      - task: migrationsUp

@@ -18,7 +18,7 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
-func RegisterHandler(client *grpc.Client) http.HandlerFunc {
+func (router *Router) RegisterHandler(client *grpc.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req RegisterRequest
 
@@ -27,21 +27,22 @@ func RegisterHandler(client *grpc.Client) http.HandlerFunc {
 			return
 		}
 
-		registerResult, err := client.Register(r.Context(), req.Email, req.Password, req.Username)
+		registerResult, err := router.auth.Register(r.Context(), client, req.Email, req.Username, req.Password)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		response := map[string]int64{"result": registerResult}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		if err := json.NewEncoder(w).Encode(response); err != nil {
+		if err := json.NewEncoder(w).Encode(registerResult); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
 		}
 	}
 }
 
-func LoginHandler(client *grpc.Client, appId int64) http.HandlerFunc {
+func (router *Router) LoginHandler(client *grpc.Client, appId int64) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req LoginRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -49,17 +50,17 @@ func LoginHandler(client *grpc.Client, appId int64) http.HandlerFunc {
 			return
 		}
 
-		loginResult, err := client.Login(r.Context(), req.Email, req.Password, appId)
+		loginResult, err := router.auth.Login(r.Context(), client, req.Email, req.Password, appId)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
-		response := map[string]string{"token": loginResult}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		if err := json.NewEncoder(w).Encode(response); err != nil {
+		if err := json.NewEncoder(w).Encode(loginResult); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
 		}
 	}
 }
