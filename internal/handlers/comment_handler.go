@@ -40,6 +40,9 @@ func (router *Router) CreateCommentHandler(client *grpc.Client, appId int64) htt
 			if errors.Is(err, services.ErrorPermissionDenied) {
 				statusCode = http.StatusForbidden
 			}
+			if errors.Is(err, services.ErrorTokenExpired) {
+				statusCode = http.StatusUnauthorized
+			}
 			w.WriteHeader(statusCode)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
@@ -85,6 +88,9 @@ func (router *Router) GetAllCommentsByPostIDHandler(client *grpc.Client, appId i
 			statusCode := http.StatusInternalServerError
 			if errors.Is(err, services.ErrorPermissionDenied) {
 				statusCode = http.StatusForbidden
+			}
+			if errors.Is(err, services.ErrorTokenExpired) {
+				statusCode = http.StatusUnauthorized
 			}
 			w.WriteHeader(statusCode)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})

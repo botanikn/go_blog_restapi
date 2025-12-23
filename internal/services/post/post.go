@@ -50,6 +50,10 @@ func (p *PostService) Post(
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
 		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return 0, services.ErrorTokenExpired
+		}
+
 		return 0, services.ErrorPermissionDenied
 	}
 
@@ -71,6 +75,9 @@ func (p *PostService) GetAll(ctx context.Context, client *grpc.Client, appId int
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
 		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return nil, services.ErrorTokenExpired
+		}
 		return nil, services.ErrorPermissionDenied
 	}
 
@@ -95,6 +102,9 @@ func (p *PostService) GetPostsByAuthorID(ctx context.Context, client *grpc.Clien
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
 		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return nil, services.ErrorTokenExpired
+		}
 		return nil, services.ErrorPermissionDenied
 	}
 
@@ -119,6 +129,9 @@ func (p *PostService) GetByID(ctx context.Context, client *grpc.Client, postID i
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
 		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return models.Post{}, services.ErrorTokenExpired
+		}
 		return models.Post{}, services.ErrorPermissionDenied
 	}
 

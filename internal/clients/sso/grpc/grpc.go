@@ -2,16 +2,20 @@ package grpc
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	ssov1 "github.com/botanikn/protos/gen/go/sso"
+	"github.com/golang-jwt/jwt/v5"
 	grpclog "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	grpcretry "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/retry"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 type Client struct {
@@ -22,6 +26,10 @@ type PermissionResponse struct {
 	Permission string
 	UserId     int64
 }
+
+var (
+	ErrorTokenExpired = errors.New("token has expired")
+)
 
 func New(
 	ctx context.Context,
@@ -103,6 +111,11 @@ func (c *Client) CheckPermissions(ctx context.Context, appId int64, token string
 	})
 
 	if err != nil {
+		if st, ok := status.FromError(err); ok {
+			if st.Code() == codes.Unauthenticated && strings.Contains(st.Message(), jwt.ErrTokenExpired.Error()) {
+				return PermissionResponse{}, ErrorTokenExpired
+			}
+		}
 		return PermissionResponse{}, err
 	}
 

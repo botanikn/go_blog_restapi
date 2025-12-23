@@ -14,6 +14,8 @@ github.com/botanikn/protos v0.0.8 h1:Rn3pw4im1d10n7Gq/QJwdRlbYF2hQnfZKvZOqlcGMaA
 github.com/botanikn/protos v0.0.8/go.mod h1:radQr/SNUutHjLBy0ykUfQl8iPIH6Y9Rl5HNi/mKry8=
 github.com/botanikn/protos v0.0.10 h1:M7Al0d8WW3brW+aHIa7RbkOcsXZfFuheXvkRSaGZkHE=
 github.com/botanikn/protos v0.0.10/go.mod h1:radQr/SNUutHjLBy0ykUfQl8iPIH6Y9Rl5HNi/mKry8=
+github.com/golang-jwt/jwt/v5 v5.3.0 h1:pv4AsKCKKZuqlgs5sUmn4x8UlGa0kEVt/puTpKx9vvo=
+github.com/golang-jwt/jwt/v5 v5.3.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/golang-migrate/migrate/v4 v4.19.0 h1:RcjOnCGz3Or6HQYEJ/EEVLfWnmw9KnoigPSjzhCuaSE=
 github.com/golang-migrate/migrate/v4 v4.19.0/go.mod h1:9dyEcu+hO+G9hPSw8AIg50yg622pXJsoHItQnDGZkI0=
 github.com/gorilla/mux v1.8.1 h1:TuBL49tXwgrFYWhqrNgrUNEY92u81SPhu7sTdzQEiWY=

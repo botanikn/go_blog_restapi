@@ -47,6 +47,10 @@ func (c *CommentService) Comment(
 	const op = "CommentService.Comment"
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
+		c.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return 0, services.ErrorTokenExpired
+		}
 		return 0, services.ErrorPermissionDenied
 	}
 
@@ -67,6 +71,9 @@ func (c *CommentService) GetAllCommentsByPostID(ctx context.Context, client *grp
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
 		c.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return nil, services.ErrorTokenExpired
+		}
 		return nil, services.ErrorPermissionDenied
 	}
 
