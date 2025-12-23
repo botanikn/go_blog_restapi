@@ -2,12 +2,12 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/botanikn/go_blog_restapi/internal/clients/sso/grpc"
+	"github.com/botanikn/go_blog_restapi/internal/services"
 	"github.com/gorilla/mux"
 )
 
@@ -36,7 +36,11 @@ func (router *Router) CreatePostHandler(client *grpc.Client, appId int64) http.H
 
 		createPostResult, err := router.post.Post(r.Context(), client, req.Title, req.Content, appId, token)
 		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
+			statusCode := http.StatusInternalServerError
+			if errors.Is(err, services.ErrorPermissionDenied) {
+				statusCode = http.StatusForbidden
+			}
+			w.WriteHeader(statusCode)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
 		}
@@ -63,16 +67,77 @@ func (router *Router) GetAllPostsHandler(client *grpc.Client, appId int64) http.
 
 		posts, err := router.post.GetAll(r.Context(), client, appId, token)
 		if err != nil {
+			statusCode := http.StatusInternalServerError
+			if errors.Is(err, services.ErrorPermissionDenied) {
+				statusCode = http.StatusForbidden
+			}
+			w.WriteHeader(statusCode)
+			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		if err := json.NewEncoder(w).Encode(posts); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
+			return
+		}
+	}
+}
+
+func (router *Router) GetUserPostsHandler(client *grpc.Client, appId int64) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		token, err := router.getToken(r.Header.Get("Authorization"))
+		if err != nil {
 			w.WriteHeader(http.StatusUnauthorized)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
 		}
 
-		if err := json.NewEncoder(w).Encode(posts); err != nil {
-			w.WriteHeader(http.StatusUnauthorized)
+		vars := mux.Vars(r)
+		idStr, ok := vars["author_id"]
+		if !ok {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(ErrorResponse{Error: "missing author ID"})
+			return
+		}
+		authorID, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(ErrorResponse{Error: "invalid author ID"})
+			return
+		}
+
+		posts, err := router.post.GetPostsByAuthorID(r.Context(), client, authorID, appId, token)
+		if err != nil {
+			statusCode := http.StatusInternalServerError
+			if errors.Is(err, services.ErrorPermissionDenied) {
+				statusCode = http.StatusForbidden
+			}
+			w.WriteHeader(statusCode)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
 		}
+
+		if err := json.NewEncoder(w).Encode(posts); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
+			return
+		}
+	}
+}
+
+func (router *Router) UpdatePostHandler(client *grpc.Client, appId int64) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// Implementation for updating a post goes here
+	}
+}
+
+func (router *Router) DeletePostHandler(client *grpc.Client, appId int64) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// Implementation for deleting a post goes here
 	}
 }
 
@@ -90,39 +155,32 @@ func (router *Router) GetPostByIDHandler(client *grpc.Client, appId int64) http.
 		vars := mux.Vars(r)
 		idStr, ok := vars["id"]
 		if !ok {
-			w.WriteHeader(http.StatusUnauthorized)
+			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: "missing post ID"})
 			return
 		}
 		postID, err := strconv.ParseInt(idStr, 10, 64)
 		if err != nil {
-			w.WriteHeader(http.StatusUnauthorized)
+			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: "invalid post ID"})
 			return
 		}
 
-		post, err := router.post.GetByID(r.Context(), client, postID, appId, token)
+		record, err := router.post.GetByID(r.Context(), client, postID, appId, token)
 		if err != nil {
-			w.WriteHeader(http.StatusUnauthorized)
+			statusCode := http.StatusInternalServerError
+			if errors.Is(err, services.ErrorPermissionDenied) {
+				statusCode = http.StatusForbidden
+			}
+			w.WriteHeader(statusCode)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
 		}
 
-		if err := json.NewEncoder(w).Encode(post); err != nil {
+		if err := json.NewEncoder(w).Encode(record); err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(ErrorResponse{Error: err.Error()})
 			return
 		}
 	}
-}
-
-func (router *Router) getToken(authHeader string) (string, error) {
-	if authHeader == "" {
-		return "", fmt.Errorf("no token")
-	}
-	if !strings.HasPrefix(authHeader, "Bearer ") {
-		return "", fmt.Errorf("authorization header is not Bearer")
-	}
-	token := strings.TrimPrefix(authHeader, "Bearer ")
-	return token, nil
 }

@@ -2,7 +2,6 @@ package grpc
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -52,7 +51,7 @@ func New(
 	)
 
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return &Client{
@@ -71,7 +70,7 @@ func (c *Client) Register(ctx context.Context, email string, password string, us
 	})
 
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 
 	return resp.UserId, nil
@@ -87,7 +86,7 @@ func (c *Client) Login(ctx context.Context, email string, password string, appId
 	})
 
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 
 	return resp.Token, nil
@@ -104,7 +103,7 @@ func (c *Client) CheckPermissions(ctx context.Context, appId int64, token string
 	})
 
 	if err != nil {
-		return PermissionResponse{}, fmt.Errorf("%s: %w", op, err)
+		return PermissionResponse{}, err
 	}
 
 	return PermissionResponse{

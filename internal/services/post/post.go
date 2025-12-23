@@ -2,15 +2,19 @@ package post
 
 import (
 	"context"
-	"fmt"
+	"errors"
+	"log/slog"
 
 	"github.com/botanikn/go_blog_restapi/internal/clients/sso/grpc"
 	"github.com/botanikn/go_blog_restapi/internal/domain/models"
+	"github.com/botanikn/go_blog_restapi/internal/services"
+	"github.com/botanikn/go_blog_restapi/internal/storage"
 )
 
 type PostService struct {
 	postSaver    PostSaver
 	postProvider PostProvider
+	logger       *slog.Logger
 }
 
 type PostSaver interface {
@@ -19,16 +23,19 @@ type PostSaver interface {
 
 type PostProvider interface {
 	FetchAllPosts(ctx context.Context) ([]models.Post, error)
+	FetchPostsByAuthorID(ctx context.Context, authorID int64) ([]models.Post, error)
 	FetchPostByID(ctx context.Context, postID int64) (models.Post, error)
 }
 
 func New(
 	postSaver PostSaver,
 	postProvider PostProvider,
+	logger *slog.Logger,
 ) *PostService {
 	return &PostService{
 		postSaver:    postSaver,
 		postProvider: postProvider,
+		logger:       logger,
 	}
 }
 
@@ -42,52 +49,91 @@ func (p *PostService) Post(
 	const op = "PostService.Post"
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		p.logger.Error("%s: %w", op, err)
+		return 0, services.ErrorPermissionDenied
 	}
 
 	if permission.Permission != "banned" {
 		localResult, err := p.postSaver.SavePost(ctx, title, content, permission.UserId)
 		if err != nil {
-			return 0, fmt.Errorf("%s: %w", op, err)
+			p.logger.Error("%s: %w", op, err)
+			return 0, err
 		}
 		return localResult, nil
 	}
 
-	return 0, fmt.Errorf("%s: insufficient permissions", op)
+	p.logger.Error("%s: user has been banned", op)
+	return 0, services.ErrorPermissionDenied
 }
 
 func (p *PostService) GetAll(ctx context.Context, client *grpc.Client, appId int64, token string) ([]models.Post, error) {
 	const op = "PostService.GetAll"
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		p.logger.Error("%s: %w", op, err)
+		return nil, services.ErrorPermissionDenied
 	}
 
 	if permission.Permission != "banned" {
 		localResult, err := p.postProvider.FetchAllPosts(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
+			p.logger.Error("%s: %w", op, err)
+			if errors.Is(err, storage.RecordNotFound) {
+				return nil, nil
+			}
+			return nil, err
 		}
 		return localResult, nil
 	}
 
-	return nil, fmt.Errorf("%s: insufficient permissions", op)
+	p.logger.Error("%s: user has been banned", op)
+	return nil, services.ErrorPermissionDenied
+}
+
+func (p *PostService) GetPostsByAuthorID(ctx context.Context, client *grpc.Client, authorID int64, appId int64, token string) ([]models.Post, error) {
+	const op = "PostService.GetPostsByAuthorID"
+	permission, err := client.CheckPermissions(ctx, appId, token)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		return nil, services.ErrorPermissionDenied
+	}
+
+	if permission.Permission != "banned" {
+		localResult, err := p.postProvider.FetchPostsByAuthorID(ctx, authorID)
+		if err != nil {
+			p.logger.Error("%s: %w", op, err)
+			if errors.Is(err, storage.RecordNotFound) {
+				return nil, nil
+			}
+			return nil, services.InternalError
+		}
+		return localResult, nil
+	}
+
+	p.logger.Error("%s: user has been banned", op)
+	return nil, services.ErrorPermissionDenied
 }
 
 func (p *PostService) GetByID(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) (models.Post, error) {
 	const op = "PostService.GetAll"
 	permission, err := client.CheckPermissions(ctx, appId, token)
 	if err != nil {
-		return models.Post{}, fmt.Errorf("%s: %w", op, err)
+		p.logger.Error("%s: %w", op, err)
+		return models.Post{}, services.ErrorPermissionDenied
 	}
 
 	if permission.Permission != "banned" {
 		localResult, err := p.postProvider.FetchPostByID(ctx, postID)
 		if err != nil {
-			return models.Post{}, fmt.Errorf("%s: %w", op, err)
+			p.logger.Error("%s: %w", op, err)
+			if errors.Is(err, storage.RecordNotFound) {
+				return models.Post{}, nil
+			}
+			return models.Post{}, err
 		}
 		return localResult, nil
 	}
 
-	return models.Post{}, fmt.Errorf("%s: insufficient permissions", op)
+	p.logger.Error("%s: user has been banned", op)
+	return models.Post{}, services.ErrorPermissionDenied
 }
