@@ -28,7 +28,7 @@ type PermissionResponse struct {
 }
 
 var (
-	ErrorTokenExpired = errors.New("token has expired")
+	ErrorTokenExpired = errors.New("token has been expired")
 )
 
 func New(
