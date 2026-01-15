@@ -120,6 +120,28 @@ func (s *Storage) FetchPostByID(ctx context.Context, postID int64) (models.Post,
 	return post, nil
 }
 
+func (s *Storage) DeletePost(ctx context.Context, postID int64) error {
+	const op = "postgres.Storage.DeletePost"
+	query := "DELETE FROM posts WHERE id = $1"
+	_, err := s.DB.ExecContext(ctx, query, postID)
+	if err != nil {
+		s.logger.Error("%s: %w", op, err)
+		return InternalError
+	}
+	return nil
+}
+
+func (s *Storage) UpdatePost(ctx context.Context, postID int64, title string, content string) error {
+	const op = "postgres.Storage.UpdatePost"
+	query := "UPDATE posts SET title = $1, content = $2 WHERE id = $3"
+	_, err := s.DB.ExecContext(ctx, query, title, content, postID)
+	if err != nil {
+		s.logger.Error("%s: %w", op, err)
+		return InternalError
+	}
+	return nil
+}
+
 func (s *Storage) SaveComment(ctx context.Context, postID int64, content string, authorID int64) (int64, error) {
 	const op = "postgres.Storage.SaveComment"
 	query := "INSERT INTO comments (post_id, content, author_id) VALUES ($1, $2, $3) RETURNING id"

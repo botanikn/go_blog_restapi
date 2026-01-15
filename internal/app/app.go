@@ -58,7 +58,7 @@ func (a *App) Run() {
 
 	storage := storage.New(db, a.logger)
 	authService := auth.New(storage)
-	postService := post.New(storage, storage, a.logger)
+	postService := post.New(storage, storage, storage, storage, a.logger)
 	commentService := comment.New(storage, storage, storage, storage, a.logger)
 
 	router := handlers.New(authService, postService, commentService, a.logger)

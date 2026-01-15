@@ -37,6 +37,8 @@ type PostService interface {
 	GetAll(ctx context.Context, client *grpc.Client, appId int64, token string) ([]models.Post, error)
 	GetPostsByAuthorID(ctx context.Context, client *grpc.Client, authorID int64, appId int64, token string) ([]models.Post, error)
 	GetByID(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) (models.Post, error)
+	UpdatePost(ctx context.Context, client *grpc.Client, postID int64, title string, content string, appId int64, token string) error
+	DeletePost(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) error
 }
 
 type CommentService interface {

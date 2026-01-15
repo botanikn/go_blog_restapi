@@ -14,6 +14,8 @@ import (
 type PostService struct {
 	postSaver    PostSaver
 	postProvider PostProvider
+	postModifier PostModifier
+	postDeleter  PostDeleter
 	logger       *slog.Logger
 }
 
@@ -27,9 +29,19 @@ type PostProvider interface {
 	FetchPostByID(ctx context.Context, postID int64) (models.Post, error)
 }
 
+type PostModifier interface {
+	UpdatePost(ctx context.Context, postID int64, title string, content string) error
+}
+
+type PostDeleter interface {
+	DeletePost(ctx context.Context, postID int64) error
+}
+
 func New(
 	postSaver PostSaver,
 	postProvider PostProvider,
+	PostModifier PostModifier,
+	PostDeleter PostDeleter,
 	logger *slog.Logger,
 ) *PostService {
 	return &PostService{
@@ -149,4 +161,64 @@ func (p *PostService) GetByID(ctx context.Context, client *grpc.Client, postID i
 
 	p.logger.Error("%s: user has been banned", op)
 	return models.Post{}, services.ErrorPermissionDenied
+}
+
+func (p *PostService) UpdatePost(ctx context.Context, client *grpc.Client, postID int64, title string, content string, appId int64, token string) error {
+	const op = "PostService.UpdatePost"
+	permission, err := client.CheckPermissions(ctx, appId, token)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return services.ErrorTokenExpired
+		}
+		return services.ErrorPermissionDenied
+	}
+
+	post, err := p.postProvider.FetchPostByID(ctx, postID)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		return err
+	}
+
+	if permission.Permission != "admin" || permission.UserId != int64(post.AuthorID) {
+		p.logger.Error("%s: insufficient permissions", op)
+		return services.ErrorPermissionDenied
+	}
+
+	err = p.postModifier.UpdatePost(ctx, postID, title, content)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		return err
+	}
+	return nil
+}
+
+func (p *PostService) DeletePost(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) error {
+	const op = "PostService.DeletePost"
+	permission, err := client.CheckPermissions(ctx, appId, token)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		if errors.Is(err, grpc.ErrorTokenExpired) {
+			return services.ErrorTokenExpired
+		}
+		return services.ErrorPermissionDenied
+	}
+
+	post, err := p.postProvider.FetchPostByID(ctx, postID)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		return err
+	}
+
+	if permission.Permission != "admin" || permission.UserId != int64(post.AuthorID) {
+		p.logger.Error("%s: insufficient permissions", op)
+		return services.ErrorPermissionDenied
+	}
+
+	err = p.postDeleter.DeletePost(ctx, postID)
+	if err != nil {
+		p.logger.Error("%s: %w", op, err)
+		return err
+	}
+	return nil
 }
