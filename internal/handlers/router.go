@@ -28,6 +28,8 @@ type ErrorResponse struct {
 type AuthService interface {
 	Register(ctx context.Context, client *grpc.Client, email string, username string, password string) (int64, error)
 	Login(ctx context.Context, client *grpc.Client, email string, password string, appId int64) (string, error)
+	UpdatePermission(ctx context.Context, client *grpc.Client, userId int64, permission string, appId int64, token string) error
+	GetPermission(ctx context.Context, client *grpc.Client, userId int64, appId int64, token string) (string, error)
 }
 
 type PostService interface {
@@ -40,6 +42,8 @@ type PostService interface {
 type CommentService interface {
 	Comment(ctx context.Context, client *grpc.Client, postID int64, content string, appId int64, token string) (int64, error)
 	GetAllCommentsByPostID(ctx context.Context, client *grpc.Client, postID int64, appId int64, token string) ([]models.Comment, error)
+	UpdateComment(ctx context.Context, client *grpc.Client, commentID int64, content string, appId int64, token string) error
+	DeleteComment(ctx context.Context, client *grpc.Client, commentID int64, appId int64, token string) error
 }
 
 func New(

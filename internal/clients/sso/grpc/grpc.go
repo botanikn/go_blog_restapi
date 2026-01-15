@@ -106,7 +106,7 @@ func (c *Client) CheckPermissions(ctx context.Context, appId int64, token string
 	md := metadata.Pairs("authorization", "Bearer "+token)
 	ctx = metadata.NewOutgoingContext(ctx, md)
 
-	resp, err := c.api.CheckPermissions(ctx, &ssov1.PermissionsRequest{
+	resp, err := c.api.CheckPermissionsByJwt(ctx, &ssov1.PermissionsByJwtRequest{
 		AppId: appId,
 	})
 
@@ -123,6 +123,43 @@ func (c *Client) CheckPermissions(ctx context.Context, appId int64, token string
 		Permission: resp.Permission,
 		UserId:     resp.UserId,
 	}, nil
+}
+
+func (c *Client) UpdatePermissions(ctx context.Context, userId int64, permission string, appId int64, token string) error {
+	const op = "grpc.UpdatePermissions"
+
+	md := metadata.Pairs("authorization", "Bearer "+token)
+	ctx = metadata.NewOutgoingContext(ctx, md)
+
+	_, err := c.api.UpdatePermissions(ctx, &ssov1.UpdatePermissionsRequest{
+		UserId:     userId,
+		Permission: permission,
+		AppId:      appId,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (c *Client) GetPermissions(ctx context.Context, userId int64, appId int64, token string) (string, error) {
+	const op = "grpc.GetPermissions"
+
+	md := metadata.Pairs("authorization", "Bearer "+token)
+	ctx = metadata.NewOutgoingContext(ctx, md)
+
+	resp, err := c.api.GetPermissionsByUserId(ctx, &ssov1.PermissionsByUserIdRequest{
+		UserId: userId,
+		AppId:  appId,
+	})
+
+	if err != nil {
+		return "", err
+	}
+
+	return resp.Permission, nil
 }
 
 func InterceptorLogger(l *slog.Logger) grpclog.Logger {

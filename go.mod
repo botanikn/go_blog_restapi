@@ -7,7 +7,7 @@ toolchain go1.24.10
 require (
 	github.com/BurntSushi/toml v1.2.1 // indirect
 	github.com/botanikn/go_sso_service v1.0.0 // indirect
-	github.com/botanikn/protos v0.0.10 // indirect
+	github.com/botanikn/protos v0.0.12 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.0 // indirect
 	github.com/golang-migrate/migrate/v4 v4.19.0 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect

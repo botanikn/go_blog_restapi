@@ -44,3 +44,11 @@ func (a *AuthService) Register(ctx context.Context, client *grpc.Client, email s
 func (a *AuthService) Login(ctx context.Context, client *grpc.Client, email string, password string, appId int64) (string, error) {
 	return client.Login(ctx, email, password, appId)
 }
+
+func (a *AuthService) UpdatePermission(ctx context.Context, client *grpc.Client, userId int64, permission string, appId int64, token string) error {
+	return client.UpdatePermissions(ctx, userId, permission, appId, token)
+}
+
+func (a *AuthService) GetPermission(ctx context.Context, client *grpc.Client, userId int64, appId int64, token string) (string, error) {
+	return client.GetPermissions(ctx, userId, appId, token)
+}

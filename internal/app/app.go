@@ -59,13 +59,15 @@ func (a *App) Run() {
 	storage := storage.New(db, a.logger)
 	authService := auth.New(storage)
 	postService := post.New(storage, storage, a.logger)
-	commentService := comment.New(storage, storage, a.logger)
+	commentService := comment.New(storage, storage, storage, storage, a.logger)
 
 	router := handlers.New(authService, postService, commentService, a.logger)
 
 	// Auth routes
 	a.router.HandleFunc("/register", router.RegisterHandler(a.client)).Methods("POST")
 	a.router.HandleFunc("/login", router.LoginHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("POST")
+	a.router.HandleFunc("/user/{id}/permission", router.UpdatePermissions(a.client, a.cfg.HTTPServer.AppID)).Methods("PATCH")
+	a.router.HandleFunc("/user/{id}/permission", router.GetPermission(a.client, a.cfg.HTTPServer.AppID)).Methods("GET")
 
 	// Post routes
 	a.router.HandleFunc("/post", router.CreatePostHandler(a.client, a.cfg.HTTPServer.AppID)).Methods("POST")

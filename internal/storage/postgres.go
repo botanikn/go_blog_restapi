@@ -159,3 +159,39 @@ func (s *Storage) FetchAllCommentsByPostID(ctx context.Context, postID int64) ([
 	}
 	return comments, nil
 }
+
+func (s *Storage) FetchCommentById(ctx context.Context, commentID int64) (models.Comment, error) {
+	const op = "postgres.Storage.FetchCommentById"
+	query := "SELECT id, post_id, content, author_id, created_at, updated_at FROM comments WHERE id = $1"
+	var comment models.Comment
+	if err := s.DB.QueryRowContext(ctx, query, commentID).Scan(&comment.ID, &comment.PostID, &comment.Content, &comment.AuthorID, &comment.CreatedAt, &comment.UpdatedAt); err != nil {
+		s.logger.Error("%s: %w", op, err)
+		if errors.Is(err, sql.ErrNoRows) {
+			return models.Comment{}, RecordNotFound
+		}
+		return models.Comment{}, InternalError
+	}
+	return comment, nil
+}
+
+func (s *Storage) DeleteComment(ctx context.Context, commentID int64) error {
+	const op = "postgres.Storage.DeleteComment"
+	query := "DELETE FROM comments WHERE id = $1"
+	_, err := s.DB.ExecContext(ctx, query, commentID)
+	if err != nil {
+		s.logger.Error("%s: %w", op, err)
+		return InternalError
+	}
+	return nil
+}
+
+func (s *Storage) UpdateComment(ctx context.Context, commentID int64, content string) error {
+	const op = "postgres.Storage.UpdateComment"
+	query := "UPDATE comments SET content = $1, updated_at = NOW() WHERE id = $2"
+	_, err := s.DB.ExecContext(ctx, query, content, commentID)
+	if err != nil {
+		s.logger.Error("%s: %w", op, err)
+		return InternalError
+	}
+	return nil
+}
