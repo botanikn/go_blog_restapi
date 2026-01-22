@@ -13,11 +13,12 @@ import (
 	"github.com/botanikn/go_blog_restapi/internal/app"
 	"github.com/botanikn/go_blog_restapi/internal/clients/sso/grpc"
 	"github.com/botanikn/go_blog_restapi/internal/config"
+	"github.com/botanikn/go_blog_restapi/pkg/logger"
 )
 
 func main() {
 	cfg := config.NewConfig()
-	logger := setupLogger(cfg.Env)
+	logger := logger.SetupLogger(cfg.Env)
 	ctx := context.Background()
 
 	logger.Info("Application started at port", slog.Int("port", cfg.HTTPServer.Port))
@@ -39,27 +40,4 @@ func main() {
 
 	// TODO: Add graceful shutdown logic
 	logger.Info("Application stopped")
-}
-
-func setupLogger(env string) *slog.Logger {
-	var log *slog.Logger
-
-	switch env {
-	case "local":
-		log = slog.New(slog.NewTextHandler(
-			os.Stdout,
-			&slog.HandlerOptions{Level: slog.LevelDebug},
-		))
-	case "dev":
-		log = slog.New(slog.NewJSONHandler(
-			os.Stdout,
-			&slog.HandlerOptions{Level: slog.LevelDebug},
-		))
-	case "prod":
-		log = slog.New(slog.NewJSONHandler(
-			os.Stdout,
-			&slog.HandlerOptions{Level: slog.LevelInfo},
-		))
-	}
-	return log
 }
