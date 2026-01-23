@@ -1,4 +1,4 @@
-name: Go CI
+name: Go CI + Docker Publish
 
 on:
   push:
@@ -7,18 +7,16 @@ on:
     branches: [ master ]
 
 jobs:
-  setup:
+  test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
+      
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version: '1.21.x'
-      
+
       - name: Set up Docker Compose
         uses: docker/setup-compose-action@v1
 
@@ -29,24 +27,18 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-
-      - name: Install deps
-        run: go mod download
 
       - name: Install Task
         uses: go-task/setup-task@v1
         with:
           version: v3.x
 
-      - name: Start app and run migrations
+      - name: Run CI
         run: task blogServiceUpBuild
 
   publish:
-    needs: setup
+    needs: test
     runs-on: ubuntu-latest
-    
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,9 +53,18 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Rename & push blog-backend
-        run: |
-          docker tag blog-backend:latest admin2002/blog-backend:${{ steps.meta.outputs.tags }}
-          docker push admin2002/blog-backend:${{ steps.meta.outputs.tags }}
+      - name: Extract metadata  # ✅ Добавили!
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: admin2002/blog-backend
+          tags: |
+            type=ref,event=branch
+            type=sha
 
-      
+      - name: Build & push  # ✅ Собираем заново (образ из test недоступен)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
