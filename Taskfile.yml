@@ -8,13 +8,17 @@ tasks:
       - go run ./cmd/migrator
     silent: true
     deps:
-      - task: dockerUp
-  dockerUp:
+      - task: dockerUpDev
+  dockerUpDev:
     cmds:
-      - docker-compose up -d
+      - docker-compose --profile dev up -d
     silent: true
-  blogServiceUp:
+  blogServiceUpDev:
     cmds:
       - go run ./cmd/blog
     deps:
       - task: migrationsUp
+  blogServiceUpBuild:
+    cmds:
+      - docker-compose --profile build up -d
+    silent: true

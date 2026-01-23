@@ -3,13 +3,13 @@ version: "3.9"
 services:
   blog_postgres:
     image: postgres:16
+    profiles: ["dev", "build"]
     container_name: blog_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: blog_user
       POSTGRES_PASSWORD: blog_password
       POSTGRES_DB: blog_db
-      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
       - "5433:5432"
     volumes:
@@ -22,17 +22,17 @@ services:
 
   sso_postgres:
     image: postgres:16
+    profiles: ["dev", "build"]
     container_name: sso-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: sso_user
       POSTGRES_PASSWORD: sso_password
       POSTGRES_DB: sso_db
-      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata_sso:/var/lib/postgresql/data  # ✅ Новая volume
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sso_user -d sso_db"]
       interval: 5s
@@ -41,6 +41,7 @@ services:
 
   sso_service:
     image: admin2002/go_sso_service-sso_service:latest
+    profiles: ["dev", "build"]
     container_name: sso-service
     restart: unless-stopped
     ports:
@@ -49,8 +50,22 @@ services:
       sso_postgres:
         condition: service_healthy
 
+  blog_backend:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    profiles: ["build"]  # Только build!
+    container_name: blog-backend
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    depends_on:
+      blog_postgres:
+        condition: service_healthy
+    # volumes: []  # ✅ Убрано для CI
+
 volumes:
-  pgdata:
-    driver: local
   pgdata_blog:
+    driver: local
+  pgdata_sso:  # ✅ Добавлено
     driver: local
