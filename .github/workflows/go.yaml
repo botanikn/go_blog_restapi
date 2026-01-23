@@ -39,5 +39,5 @@ jobs:
 
       - name: Tag with branch
         run: |
-          docker tag go_blog_restapi-blog_backend:latest admin2002/blog-backend:${{ github.ref_name }}
+          docker tag blog_backend:latest admin2002/blog-backend:${{ github.ref_name }}
           docker push admin2002/blog-backend:${{ github.ref_name }}
