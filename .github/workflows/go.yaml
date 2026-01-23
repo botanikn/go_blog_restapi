@@ -23,6 +23,9 @@ jobs:
       - name: Run CI
         run: task blogServiceUpBuild
 
+      - name: Check docker containers
+        run: docker ps
+
   publish:
     needs: test
     runs-on: ubuntu-latest
