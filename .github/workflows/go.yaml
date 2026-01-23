@@ -62,13 +62,8 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Rename & push blog-backend
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}-blog
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+        run: |
+          docker tag blog-backend:latest admin2002/blog-backend:${{ steps.meta.outputs.tags }}
+          docker push admin2002/blog-backend:${{ steps.meta.outputs.tags }}
 
       
