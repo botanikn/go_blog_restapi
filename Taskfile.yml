@@ -20,5 +20,5 @@ tasks:
       - task: migrationsUp
   blogServiceUpBuild:
     cmds:
-      - docker-compose --profile build up -d
+      - docker compose --profile build up -d
     silent: true
